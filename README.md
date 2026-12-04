@@ -24,7 +24,8 @@
 
 ### Тестирование
 
-<img width="516" height="198" alt="image" src="https://github.com/user-attachments/assets/a1ce6a29-07a5-4a9b-b6fe-52abf53c3ba5" />
+<img width="969" height="339" alt="image" src="https://github.com/user-attachments/assets/b56e31fe-7cf8-4c4e-8132-20e547af3e93" />
+
 
 
 ---
