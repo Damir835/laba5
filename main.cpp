@@ -1,181 +1,342 @@
-#include <exception>
-#include <iostream>
+#include "file_work.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstring>
+#include <fstream>
 #include <limits>
+#include <random>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
-#include "file_work.h"
-
 namespace {
 
-int ReadInt(const std::string& prompt) {
-  int value = 0;
-  while (true) {
-    std::cout << prompt;
-    if (std::cin >> value) {
-      std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-      return value;
-    }
-    if (std::cin.eof()) {
-      throw std::runtime_error("Ввод завершён.");
-    }
-    std::cin.clear();
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-    std::cout << "Ошибка: введите целое число.\n";
+std::mt19937 CreateRandomEngine() {
+  std::random_device random_device;
+  return std::mt19937(random_device());
+}
+
+void CheckOutput(const std::ofstream& output,
+                 const std::string& file_name) {
+  if (!output) {
+    throw std::runtime_error("Не удалось записать файл: " + file_name);
   }
 }
 
-std::size_t ReadPositiveSize(const std::string& prompt) {
-  while (true) {
-    const int value = ReadInt(prompt);
-    if (value > 0) {
-      return static_cast<std::size_t>(value);
-    }
-    std::cout << "Число должно быть больше нуля.\n";
+std::ifstream OpenBinaryInput(const std::string& file_name) {
+  std::ifstream input(file_name, std::ios::binary);
+  if (!input) {
+    throw std::runtime_error("Не удалось открыть файл: " + file_name);
+  }
+  return input;
+}
+
+std::ofstream OpenBinaryOutput(const std::string& file_name) {
+  std::ofstream output(file_name, std::ios::binary | std::ios::trunc);
+  if (!output) {
+    throw std::runtime_error("Не удалось создать файл: " + file_name);
+  }
+  return output;
+}
+
+std::ifstream OpenTextInput(const std::string& file_name) {
+  std::ifstream input(file_name);
+  if (!input) {
+    throw std::runtime_error("Не удалось открыть файл: " + file_name);
+  }
+  return input;
+}
+
+std::ofstream OpenTextOutput(const std::string& file_name) {
+  std::ofstream output(file_name, std::ios::trunc);
+  if (!output) {
+    throw std::runtime_error("Не удалось создать файл: " + file_name);
+  }
+  return output;
+}
+
+void ValidateDivisor(int divisor) {
+  if (divisor == 0) {
+    throw std::invalid_argument("Делитель k не может быть равен нулю.");
   }
 }
 
-std::string ReadFileName(const std::string& prompt) {
-  std::string file_name;
-  std::cout << prompt;
-  std::getline(std::cin, file_name);
-  if (file_name.empty()) {
-    throw std::invalid_argument("Имя файла не должно быть пустым.");
-  }
-  return file_name;
-}
-
-void PrintValues(const std::vector<int>& values) {
-  if (values.empty()) {
-    std::cout << "Подходящих элементов нет.\n";
-    return;
-  }
-  for (int value : values) {
-    std::cout << value << ' ';
-  }
-  std::cout << '\n';
-}
-
-void PrintMatrix(const std::vector<int>& matrix, std::size_t size) {
-  for (std::size_t row = 0; row < size; ++row) {
-    for (std::size_t column = 0; column < size; ++column) {
-      std::cout << matrix[row * size + column] << '\t';
-    }
-    std::cout << '\n';
+void EnsureDifferentFiles(const std::string& input_name,
+                          const std::string& output_name) {
+  if (input_name == output_name) {
+    throw std::invalid_argument(
+        "Исходный и результирующий файлы должны иметь разные имена.");
   }
 }
 
-void RunTask1() {
-  const std::string input_name = ReadFileName("Имя исходного бинарного файла: ");
-  const std::string output_name = ReadFileName("Имя результирующего файла: ");
-  const std::size_t count = ReadPositiveSize("Количество случайных чисел: ");
-  const int divisor = ReadInt("Введите k (не 0): ");
-  FileWork::FillTask1File(input_name, count);
-  const std::vector<int> result =
-      FileWork::CopyMultiples(input_name, output_name, divisor);
-  std::cout << "Числа, кратные k: ";
-  PrintValues(result);
-  std::cout << "Результат записан в " << output_name << '\n';
-}
+bool ContainsRussianLetter(const std::string& line) {
+  for (std::size_t index = 0; index < line.size(); ++index) {
+    const unsigned char first =
+        static_cast<unsigned char>(line[index]);
 
-void RunTask2() {
-  const std::string file_name = ReadFileName("Имя бинарного файла: ");
-  const std::size_t count = ReadPositiveSize("Количество чисел в файле: ");
-  const std::size_t size = ReadPositiveSize("Размер матрицы n: ");
-  FileWork::FillTask2File(file_name, count);
-  const std::vector<int> matrix =
-      FileWork::ReplaceColumnsWithMinimumSumColumn(file_name, size);
-  std::cout << "Матрица после замены всех столбцов:\n";
-  PrintMatrix(matrix, size);
-}
-
-void RunTask3() {
-  const std::string file_name = ReadFileName("Имя бинарного файла: ");
-  const std::size_t count = ReadPositiveSize("Количество игрушек: ");
-  FileWork::FillTask3File(file_name, count);
-  std::string name;
-  const double price =
-      FileWork::FindMostExpensiveConstructor(file_name, &name);
-  std::cout << "Самый дорогой конструктор: " << name
-            << "\nСтоимость: " << price << " руб.\n";
-}
-
-void RunTask4() {
-  const std::string file_name = ReadFileName("Имя текстового файла: ");
-  const std::size_t count = ReadPositiveSize("Количество чисел: ");
-  FileWork::FillTask4File(file_name, count);
-  std::cout << "Сумма элементов, равных своему индексу: "
-            << FileWork::SumValuesEqualToIndex(file_name) << '\n';
-  std::cout << "Индексация начинается с нуля.\n";
-}
-
-void RunTask5() {
-  const std::string file_name = ReadFileName("Имя текстового файла: ");
-  const std::size_t count = ReadPositiveSize("Количество чисел: ");
-  const int divisor = ReadInt("Введите k (не 0): ");
-  FileWork::FillTask5File(file_name, count);
-  std::cout << "Произведение чисел, кратных k: "
-            << FileWork::MultiplyMultiples(file_name, divisor) << '\n';
-}
-
-void RunTask6() {
-  const std::string input_name =
-      ReadFileName("Имя исходного текстового файла: ");
-  const std::string output_name =
-      ReadFileName("Имя файла для результата: ");
-  FileWork::CopyLinesWithoutRussianLetters(input_name, output_name);
-  std::cout << "Строки без русских букв записаны в "
-            << output_name << '\n';
-}
-
-void PrintMenu() {
-  std::cout << "\n===== Лабораторная работа №5, вариант 6 =====\n"
-            << "1. Бинарный файл: записать числа, кратные k\n"
-            << "2. Матрица: заменить столбцы столбцом с минимальной суммой\n"
-            << "3. Структуры: найти самый дорогой конструктор\n"
-            << "4. Текстовый файл: сумма чисел, равных индексу\n"
-            << "5. Текстовый файл: произведение чисел, кратных k\n"
-            << "6. Текст: строки без русских букв\n"
-            << "0. Выход\n";
-}
-
-}  // namespace
-
-int main() {
-  while (true) {
-    PrintMenu();
-    const int choice = ReadInt("Выберите пункт: ");
-    if (choice == 0) {
-      std::cout << "Работа завершена.\n";
-      return 0;
-    }
-
-    try {
-      switch (choice) {
-        case 1:
-          RunTask1();
-          break;
-        case 2:
-          RunTask2();
-          break;
-        case 3:
-          RunTask3();
-          break;
-        case 4:
-          RunTask4();
-          break;
-        case 5:
-          RunTask5();
-          break;
-        case 6:
-          RunTask6();
-          break;
-        default:
-          std::cout << "Нет такого пункта меню.\n";
-          break;
+    if ((first == 0xD0 || first == 0xD1) &&
+        index + 1 < line.size()) {
+      const unsigned char second =
+          static_cast<unsigned char>(line[index + 1]);
+      if ((second & 0xC0) == 0x80) {
+        return true;
       }
-    } catch (const std::exception& error) {
-      std::cerr << "Ошибка: " << error.what() << '\n';
     }
   }
+  return false;
+}
+
+long long CheckedMultiply(long long left, long long right) {
+  if (left == 0 || right == 0) {
+    return 0;
+  }
+  if (left == -1 &&
+      right == std::numeric_limits<long long>::min()) {
+    throw std::overflow_error("Переполнение при вычислении произведения.");
+  }
+  if (right == -1 &&
+      left == std::numeric_limits<long long>::min()) {
+    throw std::overflow_error("Переполнение при вычислении произведения.");
+  }
+  if (left > 0) {
+    if ((right > 0 &&
+         left > std::numeric_limits<long long>::max() / right) ||
+        (right < 0 &&
+         right < std::numeric_limits<long long>::min() / left)) {
+      throw std::overflow_error("Переполнение при вычислении произведения.");
+    }
+  } else {
+    if ((right > 0 &&
+         left < std::numeric_limits<long long>::min() / right) ||
+        (right < 0 &&
+         left < std::numeric_limits<long long>::max() / right)) {
+      throw std::overflow_error("Переполнение при вычислении произведения.");
+    }
+  }
+  return left * right;
+}
+
+}
+
+void FileWork::FillTask1File(const std::string& file_name,
+                             std::size_t count) {
+  std::ofstream output = OpenBinaryOutput(file_name);
+  std::mt19937 engine = CreateRandomEngine();
+  std::uniform_int_distribution<int> distribution(-100, 100);
+
+  for (std::size_t index = 0; index < count; ++index) {
+    const int value = distribution(engine);
+    output.write(reinterpret_cast<const char*>(&value), sizeof(value));
+  }
+  CheckOutput(output, file_name);
+}
+
+std::vector<int> FileWork::CopyMultiples(
+    const std::string& input_name, const std::string& output_name,
+    int divisor) {
+  ValidateDivisor(divisor);
+  EnsureDifferentFiles(input_name, output_name);
+  std::ifstream input = OpenBinaryInput(input_name);
+  std::ofstream output = OpenBinaryOutput(output_name);
+  std::vector<int> result;
+  int value = 0;
+
+  while (input.read(reinterpret_cast<char*>(&value), sizeof(value))) {
+    if (value % divisor == 0) {
+      output.write(reinterpret_cast<const char*>(&value), sizeof(value));
+      result.push_back(value);
+    }
+  }
+  if (!input.eof()) {
+    throw std::runtime_error("Ошибка чтения бинарного файла: " + input_name);
+  }
+  CheckOutput(output, output_name);
+  return result;
+}
+
+void FileWork::FillTask2File(const std::string& file_name,
+                             std::size_t count) {
+  std::ofstream output = OpenBinaryOutput(file_name);
+  std::mt19937 engine = CreateRandomEngine();
+  std::uniform_int_distribution<int> distribution(-50, 50);
+
+  for (std::size_t index = 0; index < count; ++index) {
+    const int value = distribution(engine);
+    output.write(reinterpret_cast<const char*>(&value), sizeof(value));
+  }
+  CheckOutput(output, file_name);
+}
+
+std::vector<int> FileWork::ReplaceColumnsWithMinimumSumColumn(
+    const std::string& file_name, std::size_t matrix_size) {
+  if (matrix_size == 0 ||
+      matrix_size > std::numeric_limits<std::size_t>::max() / matrix_size) {
+    throw std::invalid_argument("Некорректный размер матрицы.");
+  }
+
+  std::vector<int> matrix(matrix_size * matrix_size, 0);
+  std::ifstream input = OpenBinaryInput(file_name);
+  for (int& value : matrix) {
+    if (!input.read(reinterpret_cast<char*>(&value), sizeof(value))) {
+      if (!input.eof()) {
+        throw std::runtime_error("Ошибка чтения бинарного файла.");
+      }
+      break;
+    }
+  }
+
+  std::vector<long long> column_sums(matrix_size, 0);
+  for (std::size_t row = 0; row < matrix_size; ++row) {
+    for (std::size_t column = 0; column < matrix_size; ++column) {
+      column_sums[column] += matrix[row * matrix_size + column];
+    }
+  }
+
+  const std::size_t min_column = static_cast<std::size_t>(
+      std::distance(column_sums.begin(),
+                    std::min_element(column_sums.begin(),
+                                     column_sums.end())));
+
+  for (std::size_t row = 0; row < matrix_size; ++row) {
+    const int replacement = matrix[row * matrix_size + min_column];
+    for (std::size_t column = 0; column < matrix_size; ++column) {
+      matrix[row * matrix_size + column] = replacement;
+    }
+  }
+  return matrix;
+}
+
+void FileWork::FillTask3File(const std::string& file_name,
+                             std::size_t count) {
+  std::ofstream output = OpenBinaryOutput(file_name);
+  std::mt19937 engine = CreateRandomEngine();
+  std::uniform_real_distribution<double> price_distribution(100.0, 5000.0);
+  std::uniform_int_distribution<int> min_age_distribution(1, 10);
+  std::uniform_int_distribution<int> age_range_distribution(1, 8);
+  const std::array<std::string, 4> names = {
+      "Конструктор Lego", "Конструктор магнитный",
+      "Конструктор деревянный", "Конструктор металлический"};
+
+  for (std::size_t index = 0; index < count; ++index) {
+    Toy toy{};
+    const std::string& name = names[index % names.size()];
+    std::strncpy(toy.name, name.c_str(), sizeof(toy.name) - 1);
+    toy.price_rub = price_distribution(engine);
+    toy.min_age = min_age_distribution(engine);
+    toy.max_age = toy.min_age + age_range_distribution(engine);
+    output.write(reinterpret_cast<const char*>(&toy), sizeof(toy));
+  }
+  CheckOutput(output, file_name);
+}
+
+double FileWork::FindMostExpensiveConstructor(
+    const std::string& file_name, std::string* constructor_name) {
+  if (constructor_name == nullptr) {
+    throw std::invalid_argument("Не задан адрес для названия конструктора.");
+  }
+
+  std::ifstream input = OpenBinaryInput(file_name);
+  Toy toy{};
+  bool found = false;
+  double max_price = 0.0;
+
+  while (input.read(reinterpret_cast<char*>(&toy), sizeof(toy))) {
+    if (std::strncmp(toy.name, "Конструктор", 11) == 0 &&
+        (!found || toy.price_rub > max_price)) {
+      found = true;
+      max_price = toy.price_rub;
+      *constructor_name = toy.name;
+    }
+  }
+  if (!input.eof()) {
+    throw std::runtime_error("Ошибка чтения файла с игрушками.");
+  }
+  if (!found) {
+    throw std::runtime_error("В файле не найдено ни одного конструктора.");
+  }
+  return max_price;
+}
+
+void FileWork::FillTask4File(const std::string& file_name,
+                             std::size_t count) {
+  std::ofstream output = OpenTextOutput(file_name);
+  std::mt19937 engine = CreateRandomEngine();
+  std::uniform_int_distribution<int> distribution(-5, 30);
+
+  for (std::size_t index = 0; index < count; ++index) {
+    output << distribution(engine) << '\n';
+  }
+  CheckOutput(output, file_name);
+}
+
+long long FileWork::SumValuesEqualToIndex(
+    const std::string& file_name) {
+  std::ifstream input = OpenTextInput(file_name);
+  long long value = 0;
+  long long sum = 0;
+  std::size_t index = 0;
+
+  while (input >> value) {
+    if (value == static_cast<long long>(index)) {
+      sum += value;
+    }
+    ++index;
+  }
+  if (!input.eof()) {
+    throw std::runtime_error("В файле задания 4 обнаружено нецелое значение.");
+  }
+  return sum;
+}
+
+void FileWork::FillTask5File(const std::string& file_name,
+                             std::size_t count) {
+  std::ofstream output = OpenTextOutput(file_name);
+  std::mt19937 engine = CreateRandomEngine();
+  std::uniform_int_distribution<int> distribution(-10, 10);
+
+  for (std::size_t index = 0; index < count; ++index) {
+    output << distribution(engine);
+    output << (index + 1 == count ? '\n' : ' ');
+  }
+  CheckOutput(output, file_name);
+}
+
+long long FileWork::MultiplyMultiples(const std::string& file_name,
+                                      int divisor) {
+  ValidateDivisor(divisor);
+  std::ifstream input = OpenTextInput(file_name);
+  long long value = 0;
+  long long product = 1;
+  bool found = false;
+
+  while (input >> value) {
+    if (value % divisor == 0) {
+      product = CheckedMultiply(product, value);
+      found = true;
+    }
+  }
+  if (!input.eof()) {
+    throw std::runtime_error("В файле задания 5 обнаружено нецелое значение.");
+  }
+  return found ? product : 1;
+}
+
+void FileWork::CopyLinesWithoutRussianLetters(
+    const std::string& input_name, const std::string& output_name) {
+  EnsureDifferentFiles(input_name, output_name);
+  std::ifstream input = OpenTextInput(input_name);
+  std::ofstream output = OpenTextOutput(output_name);
+  std::string line;
+
+  while (std::getline(input, line)) {
+    if (!ContainsRussianLetter(line)) {
+      output << line << '\n';
+    }
+  }
+  if (!input.eof()) {
+    throw std::runtime_error("Ошибка чтения исходного текстового файла.");
+  }
+  CheckOutput(output, output_name);
 }
