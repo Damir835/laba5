@@ -46,7 +46,8 @@
 
 ### Тестирование
 
-<img width="478" height="235" alt="image" src="https://github.com/user-attachments/assets/32b8cc48-7188-483e-802f-855591ab6895" />
+<img width="479" height="396" alt="image" src="https://github.com/user-attachments/assets/ac3cfd28-d813-4e12-8993-09007f725485" />
+
 
 
 ---
@@ -69,7 +70,10 @@
 
 ### Тестирование
 
-<img width="530" height="155" alt="image" src="https://github.com/user-attachments/assets/0741374d-e892-4bea-8c84-fc1a97ecbab2" />
+<img width="760" height="557" alt="Снимок экрана 2026-12-04 065019" src="https://github.com/user-attachments/assets/605a8220-5f59-4f01-86e2-3e369c989824" />
+<img width="643" height="204" alt="Снимок экрана 2026-12-04 065025" src="https://github.com/user-attachments/assets/d9c5f6e6-3774-4a2a-9634-e1094a625a5e" />
+
+
 
 
 ---
